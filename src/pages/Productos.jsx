@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { products, money } from '../data/products'
 import { ProductCard } from '../components/ProductCard'
+import { API_URL } from '../config'
 export function Productos({ addItem }) {
   const { id } = useParams()
   const [product, setProduct] = useState(null)
 
   useEffect(() => {
     async function fetchData() {
-      const cards = await fetch(`http://localhost:3000/api/v1/cards/${id}`)
+      const cards = await fetch(`${API_URL}/api/v1/cards/${id}`)
       const data = await cards.json()
       console.log(data)
       setProduct(data)
