@@ -1,80 +1,61 @@
-import { usuariosIniciales } from '../data/usuarios'
+import { API_URL } from '../config'
 
-// servicio para administrar los usuarios (se guardan en localStorage)
-const KEY = 'pokestore-users'
-const INITIALIZED_KEY = 'pokestore-users-initialized'
+// servicio de cuentas: todo se valida y se guarda en el backend.
+// el backend devuelve un token JWT que se manda en las rutas protegidas.
 
-// correo de la cuenta de administrador (prueba)
 export const ADMIN_EMAIL = 'admin@pokestore.cl'
-export const ADMIN_PASSWORD = 'Pokemon123!'
 
-export function getUsers() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY))
-    const users = Array.isArray(saved) ? saved : []
-    if (!localStorage.getItem(INITIALIZED_KEY)) {
-      for (const initialUser of usuariosIniciales) {
-        if (!users.some((user) => user.email.trim().toLowerCase() === initialUser.email)) {
-          users.push({ ...initialUser, blocked: false })
-        }
-      }
-      saveUsers(users)
-      localStorage.setItem(INITIALIZED_KEY, '1')
-    }
-    return users
-  } catch {
-    return []
+// hace la peticion y lanza un error con el mensaje del backend si falla
+export async function request(path, { token, method = 'GET', body } = {}) {
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetch(`${API_URL}/api/v1${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = new Error(data?.error || 'No se pudo completar la operación.')
+    error.status = response.status
+    throw error
   }
+  return data
 }
 
-export function authenticateUser(email, password) {
-  const cleanEmail = email.trim().toLowerCase()
-  if (cleanEmail === ADMIN_EMAIL) {
-    return password === ADMIN_PASSWORD ? { email: ADMIN_EMAIL } : null
-  }
-  const user = getUsers().find((user) => user.email.trim().toLowerCase() === cleanEmail)
-  if (!user) {
-    return null
-  }
-  const initialUser = usuariosIniciales.find((user) => user.email === cleanEmail)
-  const expectedPassword = user.password ?? initialUser?.password ?? ADMIN_PASSWORD
-  return password === expectedPassword ? user : null
+// el backend usa "nombre"; en el front usamos "name"
+function toAccount(session) {
+  return { email: session.email, name: session.nombre, rol: session.rol, token: session.token }
 }
 
-function saveUsers(users) {
-  localStorage.setItem(KEY, JSON.stringify(users))
+export async function authenticateUser(email, password) {
+  const session = await request('/auth/iniciar-sesion', { method: 'POST', body: { email, password } })
+  return toAccount(session)
 }
 
-// guardar el usuario la primera vez que inicia sesion
-export function registerUser(email, name) {
-  const users = getUsers()
-  const cleanEmail = email.trim().toLowerCase()
-  if (users.find((user) => user.email === cleanEmail)) {
-    return
-  }
-  let userName = name
-  if (!userName) {
-    userName = cleanEmail.split('@')[0]
-  }
-  users.push({ email: cleanEmail, name: userName, blocked: false, role: 'user' })
-  saveUsers(users)
+export async function registerUser(email, password, name) {
+  const session = await request('/auth/registro', {
+    method: 'POST',
+    body: { email, password, nombre: name }
+  })
+  return toAccount(session)
 }
 
-export function isBlocked(email) {
-  const cleanEmail = email.trim().toLowerCase()
-  const user = getUsers().find((user) => user.email === cleanEmail)
-  return user !== undefined && user.blocked
+export async function updateProfile(token, name) {
+  const data = await request('/auth/perfil', { token, method: 'PATCH', body: { nombre: name } })
+  return data.nombre
 }
 
-export function toggleBlocked(email) {
-  const users = getUsers()
-  const user = users.find((user) => user.email === email)
-  if (user) {
-    user.blocked = !user.blocked
-    saveUsers(users)
-  }
+export async function getUsers(token) {
+  const users = await request('/admin/users', { token })
+  return users.map((user) => ({ email: user.email, name: user.nombre, blocked: user.blocked, rol: user.rol }))
 }
 
-export function deleteUser(email) {
-  saveUsers(getUsers().filter((user) => user.email !== email))
+export function setBlocked(token, email, blocked) {
+  return request(`/admin/users/${encodeURIComponent(email)}`, { token, method: 'PATCH', body: { blocked } })
+}
+
+export function deleteUser(token, email) {
+  return request(`/admin/users/${encodeURIComponent(email)}`, { token, method: 'DELETE' })
 }
