@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { money } from '../utils/money'
-import { API_URL } from '../config'
 import * as userService from '../services/userService'
 import '../assets/CSS/mi-cuenta.css'
 import '../assets/CSS/admin.css'
@@ -10,7 +9,7 @@ const types = ['fuego', 'agua', 'planta', 'electrico', 'psiquico', 'normal', 'lu
 
 export function Admin({ user }) {
   const [products, setProducts] = useState([])
-  const [users, setUsers] = useState(userService.getUsers())
+  const [users, setUsers] = useState([])
   // datos del formulario de cartas
   const [editingId, setEditingId] = useState(null)
   const [name, setName] = useState('')
@@ -19,17 +18,34 @@ export function Admin({ user }) {
   const [image, setImage] = useState('')
   const [message, setMessage] = useState('')
 
+  const isAdmin = user !== null && user.rol === 'admin'
+  const token = user?.token
+
+  // llama al backend con el token del admin y muestra el error si falla
+  async function run(action) {
+    try {
+      await action()
+    } catch (error) {
+      setMessage(error.message)
+    }
+  }
+
   function loadCards() {
-    fetch(`${API_URL}/api/v1/cards`)
-      .then((response) => response.json())
-      .then((data) => setProducts(data))
+    return run(async () => setProducts(await userService.request('/cards')))
+  }
+
+  function loadUsers() {
+    return run(async () => setUsers(await userService.getUsers(token)))
   }
 
   useEffect(() => {
-    loadCards()
-  }, [])
+    if (!isAdmin) return
+    const showError = (error) => setMessage(error.message)
+    userService.request('/cards').then(setProducts).catch(showError)
+    userService.getUsers(token).then(setUsers).catch(showError)
+  }, [isAdmin, token])
 
-  if (!user || user.email !== userService.ADMIN_EMAIL) {
+  if (!isAdmin) {
     return <Navigate to="/" replace />
   }
 
@@ -49,15 +65,16 @@ export function Admin({ user }) {
       return
     }
     const card = { name: name.trim(), type, price: priceNumber, image: image.trim() }
-    const url = editingId ? `${API_URL}/api/v1/admin/cards/${editingId}` : `${API_URL}/api/v1/admin/cards`
-    await fetch(url, {
-      method: editingId ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(card)
+    await run(async () => {
+      await userService.request(editingId ? `/admin/cards/${editingId}` : '/admin/cards', {
+        token,
+        method: editingId ? 'PUT' : 'POST',
+        body: card
+      })
+      setMessage(editingId ? 'Carta actualizada.' : 'Carta agregada.')
+      clearForm()
+      await loadCards()
     })
-    setMessage(editingId ? 'Carta actualizada.' : 'Carta agregada.')
-    loadCards()
-    clearForm()
   }
 
   function edit(product) {
@@ -71,28 +88,37 @@ export function Admin({ user }) {
 
   async function removeProduct(product) {
     if (window.confirm(`¿Eliminar la carta ${product.name}?`)) {
-      await fetch(`${API_URL}/api/v1/admin/cards/${product.id}`, { method: 'DELETE' })
-      loadCards()
+      await run(async () => {
+        await userService.request(`/admin/cards/${product.id}`, { token, method: 'DELETE' })
+        setMessage('Carta eliminada.')
+        await loadCards()
+      })
     }
   }
 
   async function reset() {
     if (window.confirm('¿Volver a las cartas originales?')) {
-      await fetch(`${API_URL}/api/v1/admin/cards/reset`, { method: 'POST' })
-      loadCards()
-      clearForm()
+      await run(async () => {
+        await userService.request('/admin/cards/reset', { token, method: 'POST' })
+        clearForm()
+        await loadCards()
+      })
     }
   }
 
-  function toggleUser(email) {
-    userService.toggleBlocked(email)
-    setUsers(userService.getUsers())
+  async function toggleUser(item) {
+    await run(async () => {
+      await userService.setBlocked(token, item.email, !item.blocked)
+      await loadUsers()
+    })
   }
 
-  function removeUser(email) {
+  async function removeUser(email) {
     if (window.confirm(`¿Eliminar el usuario ${email}?`)) {
-      userService.deleteUser(email)
-      setUsers(userService.getUsers())
+      await run(async () => {
+        await userService.deleteUser(token, email)
+        await loadUsers()
+      })
     }
   }
 
@@ -178,7 +204,7 @@ export function Admin({ user }) {
                 </div>
                 {item.email !== user.email && (
                   <div>
-                    <button className="admin-btn" onClick={() => toggleUser(item.email)}>
+                    <button className="admin-btn" onClick={() => toggleUser(item)}>
                       {item.blocked ? 'Desbloquear' : 'Bloquear'}
                     </button>
                     <button

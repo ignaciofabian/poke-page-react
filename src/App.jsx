@@ -9,7 +9,7 @@ import { Login } from './pages/Login'
 import { MiCuenta } from './pages/MiCuenta'
 import { Productos } from './pages/Productos'
 import { Admin } from './pages/Admin'
-import { ADMIN_EMAIL } from './services/userService'
+import { updateProfile } from './services/userService'
 import { API_URL } from './config'
 
 function readSavedData(storage, key, initialValue) {
@@ -36,11 +36,11 @@ export default function App() {
     readSavedData(localStorage, 'pokestore-orders', [])
   )
   const [user, setUser] = useState(() => {
-    const savedUser = readSavedData(localStorage, 'pokestore-user', null)
-    if (savedUser) {
-      return savedUser
-    }
-    return readSavedData(sessionStorage, 'pokestore-user', null)
+    const savedUser =
+      readSavedData(localStorage, 'pokestore-user', null) ||
+      readSavedData(sessionStorage, 'pokestore-user', null)
+    // las sesiones antiguas (sin token del backend) ya no sirven
+    return savedUser && savedUser.token ? savedUser : null
   })
   const [cartOpen, setCartOpen] = useState(false)
   // cartas del backend para armar el carrito
@@ -91,12 +91,8 @@ export default function App() {
     setCart(updatedCart)
   }
 
-  function login(email, remember, name) {
-    let accountName = name
-    if (!accountName) {
-      accountName = email.split('@')[0]
-    }
-    const account = { email: email.trim().toLowerCase(), name: accountName }
+  // account viene del backend: { email, name, rol, token }
+  function login(account, remember) {
     localStorage.removeItem('pokestore-user')
     sessionStorage.removeItem('pokestore-user')
     if (remember) {
@@ -115,8 +111,9 @@ export default function App() {
     navigate('/login')
   }
 
-  function updateUser(name) {
-    const account = { email: user.email, name: name.trim() }
+  async function updateUser(name) {
+    const savedName = await updateProfile(user.token, name.trim())
+    const account = { ...user, name: savedName }
     if (localStorage.getItem('pokestore-user')) {
       localStorage.setItem('pokestore-user', JSON.stringify(account))
     } else {
@@ -169,7 +166,7 @@ export default function App() {
           setCartOpen={setCartOpen}
           changeQuantity={changeQuantity}
           user={user}
-          isAdmin={user !== null && user.email === ADMIN_EMAIL}
+          isAdmin={user !== null && user.rol === 'admin'}
           logout={logout}
           checkout={checkout}
         />
