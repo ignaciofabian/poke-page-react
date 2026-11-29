@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
-import { money } from '../data/products'
-import * as productService from '../services/productService'
+import { money } from '../utils/money'
+import { API_URL } from '../config'
 import * as userService from '../services/userService'
 import '../assets/CSS/mi-cuenta.css'
 import '../assets/CSS/admin.css'
@@ -9,7 +9,7 @@ import '../assets/CSS/admin.css'
 const types = ['fuego', 'agua', 'planta', 'electrico', 'psiquico', 'normal', 'lucha']
 
 export function Admin({ user }) {
-  const [products, setProducts] = useState(productService.getProducts())
+  const [products, setProducts] = useState([])
   const [users, setUsers] = useState(userService.getUsers())
   // datos del formulario de cartas
   const [editingId, setEditingId] = useState(null)
@@ -18,6 +18,16 @@ export function Admin({ user }) {
   const [price, setPrice] = useState('')
   const [image, setImage] = useState('')
   const [message, setMessage] = useState('')
+
+  function loadCards() {
+    fetch(`${API_URL}/api/v1/cards`)
+      .then((response) => response.json())
+      .then((data) => setProducts(data))
+  }
+
+  useEffect(() => {
+    loadCards()
+  }, [])
 
   if (!user || user.email !== userService.ADMIN_EMAIL) {
     return <Navigate to="/" replace />
@@ -31,21 +41,22 @@ export function Admin({ user }) {
     setImage('')
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const priceNumber = Number(price)
     if (name.trim() === '' || priceNumber <= 0) {
       setMessage('Escribe un nombre y un precio mayor a 0.')
       return
     }
-    if (editingId) {
-      productService.updateProduct(editingId, name.trim(), type, priceNumber, image.trim())
-      setMessage('Carta actualizada.')
-    } else {
-      productService.addProduct(name.trim(), type, priceNumber, image.trim())
-      setMessage('Carta agregada.')
-    }
-    setProducts(productService.getProducts())
+    const card = { name: name.trim(), type, price: priceNumber, image: image.trim() }
+    const url = editingId ? `${API_URL}/api/v1/admin/cards/${editingId}` : `${API_URL}/api/v1/admin/cards`
+    await fetch(url, {
+      method: editingId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(card)
+    })
+    setMessage(editingId ? 'Carta actualizada.' : 'Carta agregada.')
+    loadCards()
     clearForm()
   }
 
@@ -58,17 +69,17 @@ export function Admin({ user }) {
     setMessage('')
   }
 
-  function removeProduct(product) {
+  async function removeProduct(product) {
     if (window.confirm(`¿Eliminar la carta ${product.name}?`)) {
-      productService.deleteProduct(product.id)
-      setProducts(productService.getProducts())
+      await fetch(`${API_URL}/api/v1/admin/cards/${product.id}`, { method: 'DELETE' })
+      loadCards()
     }
   }
 
-  function reset() {
+  async function reset() {
     if (window.confirm('¿Volver a las cartas originales?')) {
-      productService.resetProducts()
-      setProducts(productService.getProducts())
+      await fetch(`${API_URL}/api/v1/admin/cards/reset`, { method: 'POST' })
+      loadCards()
       clearForm()
     }
   }

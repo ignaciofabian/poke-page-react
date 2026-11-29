@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
-import { money } from '../data/products'
+import { money } from '../utils/money'
 import '../assets/CSS/mi-cuenta.css'
 
 export function MiCuenta({ user, updateUser, logout, orders }) {
