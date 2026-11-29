@@ -1,6 +1,6 @@
 import '../assets/CSS/layout.css'
 import { Link, NavLink, useNavigate } from 'react-router'
-import { money } from '../data/products'
+import { money } from '../utils/money'
 export function Header({
   items,
   total,

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { money } from '../data/products'
+import { money } from '../utils/money'
 export function ProductCard({ product, addItem }) {
   return (
     <article className="card" data-tipo={product.type}>

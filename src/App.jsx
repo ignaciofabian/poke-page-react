@@ -10,7 +10,7 @@ import { MiCuenta } from './pages/MiCuenta'
 import { Productos } from './pages/Productos'
 import { Admin } from './pages/Admin'
 import { ADMIN_EMAIL } from './services/userService'
-import { products } from './data/products'
+import { API_URL } from './config'
 
 function readSavedData(storage, key, initialValue) {
   try {
@@ -43,6 +43,14 @@ export default function App() {
     return readSavedData(sessionStorage, 'pokestore-user', null)
   })
   const [cartOpen, setCartOpen] = useState(false)
+  // cartas del backend para armar el carrito
+  const [cards, setCards] = useState([])
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/v1/cards`)
+      .then((response) => response.json())
+      .then((data) => setCards(data))
+  }, [])
 
   // guardar el carrito para no perderlo al recargar
   useEffect(() => {
@@ -122,7 +130,7 @@ export default function App() {
   let total = 0
   let count = 0
   for (const item of cart) {
-    const product = products.find((product) => product.id === item.id)
+    const product = cards.find((card) => card.id === item.id)
     if (product) {
       items.push({ id: item.id, quantity: item.quantity, product: product })
       total = total + product.price * item.quantity

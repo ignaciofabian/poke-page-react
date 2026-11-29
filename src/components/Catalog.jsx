@@ -1,5 +1,4 @@
 import { useSearchParams } from 'react-router'
-import { products } from '../data/products'
 import { ProductCard } from './ProductCard'
 import { useEffect, useState } from 'react'
 import { API_URL } from '../config'
@@ -29,27 +28,24 @@ export function Catalog({ featured = false, addItem }) {
     'blastoise',
     'raichu'
   ]
-  const [visible, setVisible] = useState(products)
+  const [cards, setCards] = useState([])
 
   useEffect(() => {
-    async function fetchData() {
-      const cards = await fetch(`${API_URL}/api/v1/cards`)
-      const data = await cards.json()
-      console.log(data)
-      setVisible(data.filter((product) => {
-        if (featured && !hasFilters && !featuredIds.includes(product.id)) {
-          return false
-        }
-        if (type !== 'todos' && product.type !== type) {
-          return false
-        }
-        return product.name.toLowerCase().includes(query.trim().toLowerCase())
-      }))
-    }
-
-    fetchData()
+    fetch(`${API_URL}/api/v1/cards`)
+      .then((response) => response.json())
+      .then((data) => setCards(data))
   }, [])
+
   // revisar el nombre y la categoria antes de mostrar la carta
+  const visible = cards.filter((product) => {
+    if (featured && !hasFilters && !featuredIds.includes(product.id)) {
+      return false
+    }
+    if (type !== 'todos' && product.type !== type) {
+      return false
+    }
+    return product.name.toLowerCase().includes(query.trim().toLowerCase())
+  })
 
   function changeSearch(value) {
     setParams({ tipo: type, q: value }, { replace: true })
