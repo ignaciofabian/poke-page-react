@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router'
 import { products } from '../data/products'
 import { ProductCard } from './ProductCard'
 import { useEffect, useState } from 'react'
+import { API_URL } from '../config'
 
 const categories = [
   { type: 'todos', name: '⭐ Todas' },
@@ -32,7 +33,7 @@ export function Catalog({ featured = false, addItem }) {
 
   useEffect(() => {
     async function fetchData() {
-      const cards = await fetch('http://localhost:3000/api/v1/cards')
+      const cards = await fetch(`${API_URL}/api/v1/cards`)
       const data = await cards.json()
       console.log(data)
       setVisible(data.filter((product) => {
