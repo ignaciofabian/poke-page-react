@@ -8,6 +8,10 @@ export function Productos({ addItem }) {
   const [product, setProduct] = useState(null)
   const [products, setProducts] = useState([])
 
+  // primero la carta (GET /api/v1/cards/:id) y luego todas para los relacionados
+  // si la carta no existe el backend responde 404 con { error }, que igual se
+  // guarda en product; App.jsx usa key={location.pathname}, asi que al cambiar
+  // de carta el componente se vuelve a montar y este efecto se ejecuta de nuevo
   useEffect(() => {
     async function fetchData() {
       const cards = await fetch(`${API_URL}/api/v1/cards/${id}`)

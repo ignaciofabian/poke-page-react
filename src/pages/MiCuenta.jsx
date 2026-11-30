@@ -6,6 +6,8 @@ import '../assets/CSS/mi-cuenta.css'
 export function MiCuenta({ user, updateUser, logout, orders }) {
   const [name, setName] = useState(user ? user.name : '')
   const [message, setMessage] = useState('')
+  // sin sesion se manda al login. esto es solo para la interfaz: quien
+  // protege los datos es el backend, que revisa el token en /auth/perfil
   if (!user) {
     return <Navigate to="/login" replace />
   }
@@ -20,10 +22,13 @@ export function MiCuenta({ user, updateUser, logout, orders }) {
       await updateUser(name)
       setMessage('Datos actualizados.')
     } catch (error) {
+      // si el token vencio (1 hora) o la cuenta fue bloqueada, el backend
+      // responde 401 y aqui se muestra su mensaje ("Inicia sesión nuevamente.")
       setMessage(error.message)
     }
   }
 
+  // los pedidos no estan en el backend, se guardan en localStorage (App.jsx)
   const ownOrders = orders.filter((order) => order.email === user.email)
 
   return (

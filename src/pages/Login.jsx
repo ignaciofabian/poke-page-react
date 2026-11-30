@@ -11,6 +11,7 @@ export function Login({ mode = 'login', user, login }) {
   const [remember, setRemember] = useState(false)
   const [message, setMessage] = useState('')
 
+  // si ya hay sesion no tiene sentido mostrar el login
   if (user) {
     return <Navigate to="/mi-cuenta" replace />
   }
@@ -39,6 +40,12 @@ export function Login({ mode = 'login', user, login }) {
       setMessage('Escribe un nombre.')
       return
     }
+    // flujo de autenticacion:
+    // 1. se envian las credenciales al backend (POST /auth/registro o /auth/iniciar-sesion)
+    // 2. el backend responde { email, nombre, rol, token } y userService lo
+    //    convierte en { email, name, rol, token }
+    // 3. login() de App.jsx guarda esa sesion (con el token) en el navegador
+    // 4. se redirige segun el rol que mando el backend
     try {
       const account =
         mode === 'register'
@@ -47,6 +54,8 @@ export function Login({ mode = 'login', user, login }) {
       login(account, remember)
       navigate(account.rol === 'admin' ? '/admin' : '/mi-cuenta')
     } catch (error) {
+      // 401 = correo o contraseña incorrectos (o cuenta bloqueada)
+      // otros errores (400, 409...) muestran el mensaje que manda el backend
       setMessage(
         error.status === 401 ? 'El correo o la contraseña son incorrectos.' : error.message
       )

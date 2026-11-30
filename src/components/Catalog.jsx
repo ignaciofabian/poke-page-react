@@ -30,6 +30,8 @@ export function Catalog({ featured = false, addItem }) {
   ]
   const [cards, setCards] = useState([])
 
+  // cartas desde el backend (GET /api/v1/cards, publico, sin token)
+  // el filtro por tipo y la busqueda se hacen aqui en el front
   useEffect(() => {
     fetch(`${API_URL}/api/v1/cards`)
       .then((response) => response.json())

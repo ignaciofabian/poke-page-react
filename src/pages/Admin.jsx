@@ -18,7 +18,11 @@ export function Admin({ user }) {
   const [image, setImage] = useState('')
   const [message, setMessage] = useState('')
 
+  // el rol viene del backend al iniciar sesion. esta revision solo decide que
+  // mostrar: aunque alguien edite el rol en localStorage, el backend vuelve a
+  // revisar el token y el rol en cada ruta /admin y responde 401 o 403
   const isAdmin = user !== null && user.rol === 'admin'
+  // token del admin que se manda en la cabecera Authorization de cada peticion
   const token = user?.token
 
   // llama al backend con el token del admin y muestra el error si falla
@@ -38,6 +42,7 @@ export function Admin({ user }) {
     return run(async () => setUsers(await userService.getUsers(token)))
   }
 
+  // al abrir el panel se cargan las cartas (publico) y los usuarios (GET /admin/users con token)
   useEffect(() => {
     if (!isAdmin) return
     const showError = (error) => setMessage(error.message)
@@ -65,6 +70,7 @@ export function Admin({ user }) {
       return
     }
     const card = { name: name.trim(), type, price: priceNumber, image: image.trim() }
+    // editar: PUT /admin/cards/:id, agregar: POST /admin/cards (ambas con token)
     await run(async () => {
       await userService.request(editingId ? `/admin/cards/${editingId}` : '/admin/cards', {
         token,

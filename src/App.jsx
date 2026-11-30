@@ -12,6 +12,7 @@ import { Admin } from './pages/Admin'
 import { updateProfile } from './services/userService'
 import { API_URL } from './config'
 
+// lee un valor json guardado; si no existe o esta dañado devuelve initialValue
 function readSavedData(storage, key, initialValue) {
   try {
     const saved = storage.getItem(key)
@@ -35,6 +36,9 @@ export default function App() {
   const [orders, setOrders] = useState(() =>
     readSavedData(localStorage, 'pokestore-orders', [])
   )
+  // sesion actual: { email, name, rol, token } o null si no hay sesion
+  // al recargar la pagina se recupera de localStorage ("Recordarme") o de
+  // sessionStorage (se borra al cerrar la pestaña)
   const [user, setUser] = useState(() => {
     const savedUser =
       readSavedData(localStorage, 'pokestore-user', null) ||
@@ -46,6 +50,7 @@ export default function App() {
   // cartas del backend para armar el carrito
   const [cards, setCards] = useState([])
 
+  // GET /api/v1/cards es publico, no necesita token
   useEffect(() => {
     fetch(`${API_URL}/api/v1/cards`)
       .then((response) => response.json())
@@ -92,6 +97,9 @@ export default function App() {
   }
 
   // account viene del backend: { email, name, rol, token }
+  // (Login.jsx lo obtiene con authenticateUser o registerUser)
+  // se guarda en un solo almacenamiento segun "Recordarme" y en el estado,
+  // asi todas las paginas reciben el token por props
   function login(account, remember) {
     localStorage.removeItem('pokestore-user')
     sessionStorage.removeItem('pokestore-user')
@@ -103,6 +111,8 @@ export default function App() {
     setUser(account)
   }
 
+  // cerrar sesion solo borra el token del navegador; el backend no guarda
+  // sesiones, el token sigue siendo valido hasta que vence (1 hora)
   function logout() {
     localStorage.removeItem('pokestore-user')
     sessionStorage.removeItem('pokestore-user')
@@ -111,6 +121,9 @@ export default function App() {
     navigate('/login')
   }
 
+  // PATCH /auth/perfil con el token del usuario; si el backend responde con
+  // error, updateProfile lanza y MiCuenta muestra el mensaje
+  // si sale bien, se actualiza la sesion guardada en el mismo almacenamiento
   async function updateUser(name) {
     const savedName = await updateProfile(user.token, name.trim())
     const account = { ...user, name: savedName }
