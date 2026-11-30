@@ -12,7 +12,7 @@ Tienda en línea de cartas Pokémon desarrollada con React y Vite como proyecto 
 
 El proyecto nació como un sitio HTML estático de varias páginas y fue migrado a una SPA en React. Funciona completamente en el navegador: los datos de prueba se guardan con `localStorage` y `sessionStorage`, sin backend ni base de datos externa.
 
-> 📘 **Integración con el backend:** el catálogo, el registro, el inicio de sesión y el panel de administración ya usan la API del repositorio `backend-pokepage` (MongoDB + JWT). La guía [docs/GUIA-CONEXION-BACKEND.md](docs/GUIA-CONEXION-BACKEND.md) explica cómo el frontend hace las peticiones, recibe y guarda el token y lo envía en las rutas protegidas. Algunas secciones de este README (por ejemplo, "Cuentas de prueba" y "Almacenamiento y sesión") todavía describen la versión anterior con datos simulados.
+> 📘 **Integración con el backend:** el catálogo, el registro, el inicio de sesión y el panel de administración ya usan la API del repositorio `backend-pokepage` (MongoDB + JWT). La guía [docs/GUIA-CONEXION-BACKEND.md](docs/GUIA-CONEXION-BACKEND.md) explica cómo el frontend hace las peticiones, recibe y guarda el token y lo envía en las rutas protegidas. Partes de este README todavía describen la versión anterior con datos simulados: el párrafo anterior ("sin backend ni base de datos externa"), el conteo de pruebas pasando y las secciones "Cuentas de prueba" y "Almacenamiento y sesión".
 
 ## Estado del proyecto
 

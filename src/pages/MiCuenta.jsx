@@ -22,8 +22,8 @@ export function MiCuenta({ user, updateUser, logout, orders }) {
       await updateUser(name)
       setMessage('Datos actualizados.')
     } catch (error) {
-      // si el token vencio (1 hora) o la cuenta fue bloqueada, el backend
-      // responde 401 y aqui se muestra su mensaje ("Inicia sesión nuevamente.")
+      // si el token vencio (1 hora) el backend responde 401 "Inicia sesión nuevamente.";
+      // si la cuenta fue bloqueada, 401 "Sesión inválida.". aqui se muestra ese mensaje
       setMessage(error.message)
     }
   }

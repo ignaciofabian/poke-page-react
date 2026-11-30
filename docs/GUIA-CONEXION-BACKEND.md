@@ -45,7 +45,7 @@ sequenceDiagram
   Note over U,B: Más tarde, en una página protegida
   U->>A: abre /admin
   A->>S: getUsers(user.token)
-  S->>B: GET /admin/users<br/>Authorization: Bearer <token>
+  S->>B: GET /admin/users<br/>Authorization: Bearer TOKEN
   B-->>S: 200 lista · 401 sin sesión · 403 sin permisos
 ```
 
