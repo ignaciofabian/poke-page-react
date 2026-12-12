@@ -15,8 +15,6 @@ export function Header({
   checkout
 }) {
   const navigate = useNavigate()
-  // menu plegable en pantallas chicas (clases d-none / d-flex / d-lg-flex de Bootstrap)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [sending, setSending] = useState(false)
   const [cartMessage, setCartMessage] = useState('')
 
@@ -57,41 +55,25 @@ export function Header({
           </Link>
           <p>Cartas Pokémon para coleccionistas</p>
         </div>
-        <div className="header-acciones">
-          <button
-            type="button"
-            className="menu-toggle d-lg-none"
-            aria-expanded={menuOpen}
-            aria-controls="menu-principal"
-            onClick={() => setMenuOpen(!menuOpen)}
+        <nav className="menu">
+          <NavLink to="/" end>
+            Inicio
+          </NavLink>
+          <NavLink to="/cartas">Cartas</NavLink>
+          <NavLink to="/nosotros">Nosotros</NavLink>
+          <Link to="/#contacto">Contacto</Link>
+          {isAdmin && <NavLink to="/admin">Admin</NavLink>}
+          <NavLink
+            to={user ? '/mi-cuenta' : '/login'}
+            className="usuario-header"
           >
-            {menuOpen ? '✕ Cerrar' : '☰ Menú'}
-          </button>
-          <nav
-            id="menu-principal"
-            aria-label="Menú principal"
-            className={`menu ${menuOpen ? 'd-flex' : 'd-none'} d-lg-flex`}
-            onClick={() => setMenuOpen(false)}
-          >
-            <NavLink to="/" end>
-              Inicio
-            </NavLink>
-            <NavLink to="/cartas">Cartas</NavLink>
-            <NavLink to="/nosotros">Nosotros</NavLink>
-            <Link to="/#contacto">Contacto</Link>
-            {isAdmin && <NavLink to="/admin">Admin</NavLink>}
-            <NavLink
-              to={user ? '/mi-cuenta' : '/login'}
-              className="usuario-header"
-            >
-              👤 {user ? user.name : 'Iniciar sesión'}
-            </NavLink>
-            {user && (
-              <button className="btn-salir-header" onClick={logout}>
-                Salir
-              </button>
-            )}
-          </nav>
+            👤 {user ? user.name : 'Iniciar sesión'}
+          </NavLink>
+          {user && (
+            <button className="btn-salir-header" onClick={logout}>
+              Salir
+            </button>
+          )}
           <button
             className="cart-btn"
             aria-expanded={cartOpen}
@@ -101,7 +83,7 @@ export function Header({
             Carrito 🛒
             <span className="cart-count">{count}</span>
           </button>
-        </div>
+        </nav>
       </div>
       <aside
         className={`drawer ${cartOpen ? 'open' : ''}`}

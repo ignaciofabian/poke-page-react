@@ -71,8 +71,7 @@ export function Nosotros() {
             ¿Recién empiezas? Este video oficial explica lo básico del juego de
             cartas Pokémon.
           </p>
-          {/* ratio ratio-16x9 de Bootstrap mantiene la proporción del video en cualquier pantalla */}
-          <div className="ratio ratio-16x9 nosotros-video">
+          <div className="nosotros-video">
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}`}
               title="Video: cómo empezar a jugar el juego de cartas Pokémon"

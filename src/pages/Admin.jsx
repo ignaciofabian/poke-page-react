@@ -153,102 +153,98 @@ export function Admin({ user }) {
         </p>
       </section>
 
-      <div className="row g-4">
-        <div className="col-12 col-lg-6">
-          <section className="cuenta-card h-100">
-            <h2>{editingId ? '✏️ Editar carta' : '➕ Agregar carta'}</h2>
-            <form onSubmit={submit} noValidate>
-              <Campo
-                id="admin-nombre"
-                label="Nombre"
-                value={name}
-                onChange={cambiar(setName, 'name')}
-                error={errors.name}
-                hint="Máximo 40 caracteres."
-                required
-                maxLength={40}
-              />
-              <Campo
-                as="select"
-                id="admin-tipo"
-                label="Tipo"
-                value={type}
-                onChange={cambiar(setType, 'type')}
-                error={errors.type}
-              >
-                {TIPOS_CARTA.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </Campo>
-              <Campo
-                id="admin-precio"
-                label="Precio (CLP)"
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                value={price}
-                onChange={cambiar(setPrice, 'price')}
-                error={errors.price}
-                hint="Número entero, sin puntos. Ejemplo: 15000."
-                required
-              />
-              <Campo
-                id="admin-imagen"
-                label="URL de imagen (opcional)"
-                type="url"
-                value={image}
-                onChange={cambiar(setImage, 'image')}
-                error={errors.image}
-                hint="Si la dejas vacía se usa una imagen por defecto."
-                placeholder="https://images.pokemontcg.io/base1/58.png"
-              />
-              <button className="btn-actualizar" type="submit">
-                {editingId ? 'Guardar cambios' : 'Agregar carta'}
-              </button>
-              {editingId && (
-                <button className="admin-btn" type="button" onClick={clearForm}>
-                  Cancelar
-                </button>
-              )}
-              <p role="status">{message}</p>
-            </form>
-          </section>
-        </div>
-
-        <div className="col-12 col-lg-6">
-          <section className="cuenta-card h-100">
-            <h2>👥 Usuarios</h2>
-            {users.length === 0 && <p>Todavía no hay usuarios registrados.</p>}
-            <ul className="admin-lista">
-              {users.map((item) => (
-                <li key={item.email}>
-                  <div>
-                    <strong>{item.name}</strong>
-                    <p>
-                      {item.email} · {item.blocked ? 'Bloqueado' : 'Activo'}
-                    </p>
-                  </div>
-                  {item.email !== user.email && (
-                    <div>
-                      <button className="admin-btn" onClick={() => toggleUser(item)}>
-                        {item.blocked ? 'Desbloquear' : 'Bloquear'}
-                      </button>
-                      <button
-                        className="admin-btn admin-btn-rojo"
-                        onClick={() => removeUser(item.email)}
-                      >
-                        Eliminar
-                      </button>
-                    </div>
-                  )}
-                </li>
+      <div className="cuenta-grid">
+        <section className="cuenta-card">
+          <h2>{editingId ? '✏️ Editar carta' : '➕ Agregar carta'}</h2>
+          <form onSubmit={submit} noValidate>
+            <Campo
+              id="admin-nombre"
+              label="Nombre"
+              value={name}
+              onChange={cambiar(setName, 'name')}
+              error={errors.name}
+              hint="Máximo 40 caracteres."
+              required
+              maxLength={40}
+            />
+            <Campo
+              as="select"
+              id="admin-tipo"
+              label="Tipo"
+              value={type}
+              onChange={cambiar(setType, 'type')}
+              error={errors.type}
+            >
+              {TIPOS_CARTA.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
               ))}
-            </ul>
-          </section>
-        </div>
+            </Campo>
+            <Campo
+              id="admin-precio"
+              label="Precio (CLP)"
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              value={price}
+              onChange={cambiar(setPrice, 'price')}
+              error={errors.price}
+              hint="Número entero, sin puntos. Ejemplo: 15000."
+              required
+            />
+            <Campo
+              id="admin-imagen"
+              label="URL de imagen (opcional)"
+              type="url"
+              value={image}
+              onChange={cambiar(setImage, 'image')}
+              error={errors.image}
+              hint="Si la dejas vacía se usa una imagen por defecto."
+              placeholder="https://images.pokemontcg.io/base1/58.png"
+            />
+            <button className="btn-actualizar" type="submit">
+              {editingId ? 'Guardar cambios' : 'Agregar carta'}
+            </button>
+            {editingId && (
+              <button className="admin-btn" type="button" onClick={clearForm}>
+                Cancelar
+              </button>
+            )}
+            <p role="status">{message}</p>
+          </form>
+        </section>
+
+        <section className="cuenta-card">
+          <h2>👥 Usuarios</h2>
+          {users.length === 0 && <p>Todavía no hay usuarios registrados.</p>}
+          <ul className="admin-lista">
+            {users.map((item) => (
+              <li key={item.email}>
+                <div>
+                  <strong>{item.name}</strong>
+                  <p>
+                    {item.email} · {item.blocked ? 'Bloqueado' : 'Activo'}
+                  </p>
+                </div>
+                {item.email !== user.email && (
+                  <div>
+                    <button className="admin-btn" onClick={() => toggleUser(item)}>
+                      {item.blocked ? 'Desbloquear' : 'Bloquear'}
+                    </button>
+                    <button
+                      className="admin-btn admin-btn-rojo"
+                      onClick={() => removeUser(item.email)}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <section className="cuenta-card admin-cartas">

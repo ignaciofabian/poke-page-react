@@ -14,7 +14,7 @@ El proyecto nació como un sitio HTML estático, se migró a una SPA en React co
 
 ## Estado del proyecto
 
-✅ **Actualizado (diciembre 2026).** Frontend conectado al backend con autenticación JWT, pedidos guardados en la base de datos y diseño adaptable con Bootstrap.
+✅ **Actualizado (diciembre 2026).** Frontend conectado al backend con autenticación JWT, pedidos guardados en la base de datos y validación de formularios.
 
 - Rutas, carrito y sesión en React (`App.jsx`); datos y pedidos desde la API REST (`src/services/userService.js`).
 - Validación de todos los formularios con mensajes bajo cada campo (`src/utils/validaciones.js`).
@@ -62,8 +62,7 @@ Para probar la demo puedes usar cualquiera de las [cuentas de prueba](#cuentas-d
 - **React 19:** componentes funcionales, estado con `useState` y efectos con `useEffect`.
 - **Vite:** servidor de desarrollo y compilación para producción.
 - **React Router:** rutas, navegación y parámetros de búsqueda.
-- **Bootstrap 5.3 (CSS):** grilla adaptable (`row`/`col`), menú plegable en móviles (`d-none`/`d-lg-flex`), campos de formulario con `form-control`, `is-invalid` e `invalid-feedback`, y video con `ratio-16x9`.
-- **CSS propio:** estilos por página y componente, cargados después de Bootstrap para que tengan prioridad.
+- **CSS:** estilos por página y componente.
 - **API REST con JWT:** `fetch` con la cabecera `Authorization: Bearer <token>`.
 - **Vitest y Testing Library:** pruebas de componentes, rutas y comportamiento de usuarios.
 - **jsdom y jest-axe:** entorno de navegador para pruebas y comprobaciones automáticas de accesibilidad.
@@ -106,7 +105,7 @@ poke-page-react/
 |   |-- utils/              # validaciones.js, token.js (vencimiento del JWT) y money.js
 |   |-- test/               # Pruebas y configuración compartida
 |   |-- App.jsx             # Rutas, carrito, sesión y renovación del token
-|   |-- main.jsx            # Inicio de React, BrowserRouter y Bootstrap
+|   |-- main.jsx            # Inicio de React y BrowserRouter
 |   |-- index.css           # Estilos globales
 |-- docs/                 # Manual de usuario y reporte de cobertura
 |-- package.json            # Dependencias y comandos

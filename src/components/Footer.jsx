@@ -98,14 +98,14 @@ export function Footer() {
                   setEmail(event.target.value)
                   if (error) setError(validarEmail(event.target.value))
                 }}
-                className={error ? 'is-invalid' : ''}
+                className={error ? 'campo-invalido' : undefined}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? 'newsletter-error' : undefined}
                 required
               />
               <button type="submit">Suscribirme</button>
               {error && (
-                <span id="newsletter-error" className="invalid-feedback d-block">
+                <span id="newsletter-error" className="form-error">
                   {error}
                 </span>
               )}

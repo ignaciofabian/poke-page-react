@@ -669,8 +669,3 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* Grilla de Bootstrap del catálogo completo (row / row-cols-* / col) */
-.pagina-cartas-bs {
-  padding: 16px 0 1.5rem;
-}

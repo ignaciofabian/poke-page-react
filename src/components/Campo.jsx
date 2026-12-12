@@ -1,6 +1,6 @@
 // campo de formulario con su etiqueta, ayuda y mensaje de error.
-// usa las clases de Bootstrap form-control, is-invalid e invalid-feedback, y
-// conecta la ayuda y el error con aria-describedby para los lectores de pantalla.
+// si hay error, el campo lleva la clase campo-invalido (borde rojo) y el mensaje
+// usa .form-error (layout.css). conecta la ayuda y el error con aria-describedby para los lectores de pantalla.
 // - as: 'input' (por defecto) o 'select' (las opciones van como children)
 // - error: mensaje de error ('' si el campo es valido)
 // - hint: texto de ayuda que se muestra siempre bajo el campo
@@ -8,7 +8,7 @@ export function Campo({ id, label, error = '', hint, as = 'input', className = '
   const describedBy = [hint && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(' ')
   const fieldProps = {
     id,
-    className: `${as === 'select' ? 'form-select' : 'form-control'} ${error ? 'is-invalid' : ''} ${className}`.trim(),
+    className: `${error ? 'campo-invalido' : ''} ${className}`.trim() || undefined,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy || undefined,
     ...props
@@ -18,12 +18,12 @@ export function Campo({ id, label, error = '', hint, as = 'input', className = '
       <label htmlFor={id}>{label}</label>
       {as === 'select' ? <select {...fieldProps}>{children}</select> : <input {...fieldProps} />}
       {hint && (
-        <small id={`${id}-ayuda`} className="form-text">
+        <small id={`${id}-ayuda`} className="form-ayuda">
           {hint}
         </small>
       )}
       {error && (
-        <div id={`${id}-error`} className="invalid-feedback">
+        <div id={`${id}-error`} className="form-error">
           {error}
         </div>
       )}

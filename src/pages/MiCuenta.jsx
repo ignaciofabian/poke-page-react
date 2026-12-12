@@ -57,68 +57,63 @@ export function MiCuenta({ user, updateUser, logout }) {
         <h2>Mi cuenta</h2>
         <p>Administra tus datos y revisa tus pedidos.</p>
       </section>
-      {/* grilla de Bootstrap: una columna en pantallas chicas y dos desde lg */}
-      <div className="row g-4">
-        <div className="col-12 col-lg-6">
-          <section className="cuenta-card h-100">
-            <h2>👤 Mis datos</h2>
-            <form onSubmit={update} noValidate>
-              <Campo
-                id="nombre"
-                label="Nombre"
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value)
-                  if (nameError) setNameError(validarNombre(event.target.value))
-                }}
-                error={nameError}
-                required
-                maxLength={60}
-                autoComplete="name"
-              />
-              <Campo
-                id="email"
-                label="Correo electrónico"
-                type="email"
-                value={user.email}
-                readOnly
-                hint="El correo no se puede cambiar."
-              />
-              <button className="btn-actualizar" type="submit">
-                Actualizar datos
-              </button>
-              <p role="status">{message}</p>
-            </form>
-          </section>
-        </div>
-        <div className="col-12 col-lg-6">
-          <section className="cuenta-card h-100">
-            <h2>📦 Mis pedidos</h2>
-            <div className="lista-pedidos">
-              {loadingOrders && <p>Cargando pedidos…</p>}
-              {ordersError && <p role="alert">{ordersError}</p>}
-              {orders.map((order) => (
-                <article key={order._id}>
-                  <h3>Pedido #{order._id.slice(-6).toUpperCase()}</h3>
-                  <p>{new Date(order.createdAt).toLocaleString('es-CL')}</p>
-                  <ul>
-                    {order.items.map((item) => (
-                      <li key={item.cardId}>
-                        {item.name} × {item.quantity} · {money(item.price * item.quantity)}
-                      </li>
-                    ))}
-                  </ul>
-                  <p>Total: {money(order.total)}</p>
-                </article>
-              ))}
-              {!loadingOrders && !ordersError && orders.length === 0 && (
-                <div className="sin-pedidos">
-                  <p>Todavía no tienes pedidos.</p>
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
+      <div className="cuenta-grid">
+        <section className="cuenta-card">
+          <h2>👤 Mis datos</h2>
+          <form onSubmit={update} noValidate>
+            <Campo
+              id="nombre"
+              label="Nombre"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value)
+                if (nameError) setNameError(validarNombre(event.target.value))
+              }}
+              error={nameError}
+              required
+              maxLength={60}
+              autoComplete="name"
+            />
+            <Campo
+              id="email"
+              label="Correo electrónico"
+              type="email"
+              value={user.email}
+              readOnly
+              hint="El correo no se puede cambiar."
+            />
+            <button className="btn-actualizar" type="submit">
+              Actualizar datos
+            </button>
+            <p role="status">{message}</p>
+          </form>
+        </section>
+        <section className="cuenta-card">
+          <h2>📦 Mis pedidos</h2>
+          <div className="lista-pedidos">
+            {loadingOrders && <p>Cargando pedidos…</p>}
+            {ordersError && <p role="alert">{ordersError}</p>}
+            {orders.map((order) => (
+              <article key={order._id}>
+                <h3>Pedido #{order._id.slice(-6).toUpperCase()}</h3>
+                <p>{new Date(order.createdAt).toLocaleString('es-CL')}</p>
+                <ul>
+                  {order.items.map((item) => (
+                    <li key={item.cardId}>
+                      {item.name} × {item.quantity} · {money(item.price * item.quantity)}
+                    </li>
+                  ))}
+                </ul>
+                <p>Total: {money(order.total)}</p>
+              </article>
+            ))}
+            {!loadingOrders && !ordersError && orders.length === 0 && (
+              <div className="sin-pedidos">
+                <p>Todavía no tienes pedidos.</p>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
       <div className="cerrar-sesion-contenedor">
         <button className="btn-cerrar-sesion" onClick={logout}>

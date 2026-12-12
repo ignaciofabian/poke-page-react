@@ -65,7 +65,7 @@ export function Catalog({ featured = false, addItem }) {
   }
 
   // destacadas: carrusel horizontal (grilla-productos).
-  // catalogo completo: grilla responsiva de Bootstrap, de 1 a 4 columnas segun el ancho
+  // catalogo completo: grilla de varias columnas (pagina-cartas)
   const carousel = featured && !hasFilters
   const title = carousel ? 'Cartas destacadas' : 'Catálogo de cartas'
 
@@ -103,25 +103,11 @@ export function Catalog({ featured = false, addItem }) {
           </form>
           <h2>{title}</h2>
           <p role="status">{statusText}</p>
-          {carousel ? (
-            <div className="grilla-productos">
-              {visible.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  addItem={addItem}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4 pagina-cartas-bs">
-              {visible.map((product) => (
-                <div className="col" key={product.id}>
-                  <ProductCard product={product} addItem={addItem} />
-                </div>
-              ))}
-            </div>
-          )}
+          <div className={carousel ? 'grilla-productos' : 'grilla-productos pagina-cartas'}>
+            {visible.map((product) => (
+              <ProductCard key={product.id} product={product} addItem={addItem} />
+            ))}
+          </div>
           {!loading && !error && visible.length === 0 && (
             <p>No encontramos cartas. Busca otro nombre o categoría.</p>
           )}

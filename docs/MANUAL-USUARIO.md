@@ -20,8 +20,6 @@ PokéStore es una tienda en línea de cartas Pokémon. Este manual explica cómo
 | Mi cuenta | Botón **👤 con tu nombre** (con sesión iniciada) | Tus datos y tus pedidos |
 | Admin | Menú **Admin** (solo administrador) | Panel de administración |
 
-En el celular, el menú se abre con el botón **☰ Menú** y se cierra con **✕ Cerrar**.
-
 ### Buscar y filtrar cartas
 
 1. Entra a **Cartas**.
