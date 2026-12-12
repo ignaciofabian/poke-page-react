@@ -256,3 +256,11 @@
     padding: 24px 20px;
   }
 }
+
+/* Video embebido (proporción 16:9 con la clase ratio de Bootstrap) */
+.nosotros-video {
+  margin-top: 1rem;
+  border-radius: var(--radio, 16px);
+  overflow: hidden;
+  box-shadow: var(--sombra);
+}

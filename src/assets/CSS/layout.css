@@ -843,6 +843,43 @@ footer::before {
   font-size: 0.8rem;
 }
 
+/* ===== Menú plegable (Bootstrap: d-none / d-flex / d-lg-flex) ===== */
+
+.header-acciones {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.menu-toggle {
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--blanco);
+  font-weight: 600;
+  font-size: 0.92rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.menu-toggle:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Error al confirmar el pedido */
+.drawer-error {
+  margin-bottom: 10px;
+  color: var(--rojo-oscuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Mensajes de validación del newsletter sobre fondo oscuro */
+.newsletter-form .invalid-feedback {
+  flex-basis: 100%;
+  color: #fca5a5;
+}
+
 .footer-copy {
   position: relative;
   text-align: center;
@@ -876,6 +913,19 @@ footer::before {
   /* En pantallas chicas el header no se queda pegado: ocuparía mucho */
   .catalogo-header {
     position: relative;
+  }
+
+  /* El botón de menú y el carrito quedan en una fila; el menú abierto, debajo */
+  .header-acciones {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .header-acciones .menu {
+    order: 3;
+    width: 100%;
+    justify-content: center;
   }
 }
 

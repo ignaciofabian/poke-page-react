@@ -1,12 +1,21 @@
 import '../assets/CSS/layout.css'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { validarEmail } from '../utils/validaciones'
 
 export function Footer() {
   const [message, setMessage] = useState('')
   const [email, setEmail] = useState('')
+  const [error, setError] = useState('')
   function subscribe(event) {
     event.preventDefault()
+    // validar el correo antes de guardarlo
+    const emailError = validarEmail(email)
+    setError(emailError)
+    if (emailError) {
+      setMessage('')
+      return
+    }
     const savedEmail = email.trim().toLowerCase()
     let saved
     try {
@@ -75,6 +84,7 @@ export function Footer() {
               id="formNewsletter"
               className="newsletter-form"
               onSubmit={subscribe}
+              noValidate
             >
               <label htmlFor="inputNewsletter">Correo electrónico</label>
               <input
@@ -82,11 +92,23 @@ export function Footer() {
                 id="inputNewsletter"
                 name="inputNewsletter"
                 placeholder="tu@correo.com"
+                autoComplete="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  if (error) setError(validarEmail(event.target.value))
+                }}
+                className={error ? 'is-invalid' : ''}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'newsletter-error' : undefined}
                 required
               />
               <button type="submit">Suscribirme</button>
+              {error && (
+                <span id="newsletter-error" className="invalid-feedback d-block">
+                  {error}
+                </span>
+              )}
               <span role="status">{message}</span>
             </form>
           </div>

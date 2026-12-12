@@ -1,4 +1,5 @@
 import '../assets/CSS/layout.css'
+import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { money } from '../utils/money'
 export function Header({
@@ -14,16 +15,32 @@ export function Header({
   checkout
 }) {
   const navigate = useNavigate()
-  function confirm() {
+  // menu plegable en pantallas chicas (clases d-none / d-flex / d-lg-flex de Bootstrap)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [cartMessage, setCartMessage] = useState('')
+
+  // confirmar el pedido: sin sesion se manda al login; con sesion se envia
+  // POST /orders y, si sale bien, se muestra en "Mi cuenta"
+  async function confirm() {
     if (!user) {
       setCartOpen(false)
       navigate('/login')
       return
     }
-    checkout()
-    setCartOpen(false)
-    navigate('/mi-cuenta')
+    setSending(true)
+    setCartMessage('')
+    try {
+      await checkout()
+      setCartOpen(false)
+      navigate('/mi-cuenta')
+    } catch (error) {
+      setCartMessage(error.message)
+    } finally {
+      setSending(false)
+    }
   }
+
   return (
     <header className="catalogo-header">
       <div className="header-contenedor">
@@ -40,25 +57,41 @@ export function Header({
           </Link>
           <p>Cartas Pokémon para coleccionistas</p>
         </div>
-        <nav className="menu">
-          <NavLink to="/" end>
-            Inicio
-          </NavLink>
-          <NavLink to="/cartas">Cartas</NavLink>
-          <NavLink to="/nosotros">Nosotros</NavLink>
-          <Link to="/#contacto">Contacto</Link>
-          {isAdmin && <NavLink to="/admin">Admin</NavLink>}
-          <NavLink
-            to={user ? '/mi-cuenta' : '/login'}
-            className="usuario-header"
+        <div className="header-acciones">
+          <button
+            type="button"
+            className="menu-toggle d-lg-none"
+            aria-expanded={menuOpen}
+            aria-controls="menu-principal"
+            onClick={() => setMenuOpen(!menuOpen)}
           >
-            👤 {user ? user.name : 'Iniciar sesión'}
-          </NavLink>
-          {user && (
-            <button className="btn-salir-header" onClick={logout}>
-              Salir
-            </button>
-          )}
+            {menuOpen ? '✕ Cerrar' : '☰ Menú'}
+          </button>
+          <nav
+            id="menu-principal"
+            aria-label="Menú principal"
+            className={`menu ${menuOpen ? 'd-flex' : 'd-none'} d-lg-flex`}
+            onClick={() => setMenuOpen(false)}
+          >
+            <NavLink to="/" end>
+              Inicio
+            </NavLink>
+            <NavLink to="/cartas">Cartas</NavLink>
+            <NavLink to="/nosotros">Nosotros</NavLink>
+            <Link to="/#contacto">Contacto</Link>
+            {isAdmin && <NavLink to="/admin">Admin</NavLink>}
+            <NavLink
+              to={user ? '/mi-cuenta' : '/login'}
+              className="usuario-header"
+            >
+              👤 {user ? user.name : 'Iniciar sesión'}
+            </NavLink>
+            {user && (
+              <button className="btn-salir-header" onClick={logout}>
+                Salir
+              </button>
+            )}
+          </nav>
           <button
             className="cart-btn"
             aria-expanded={cartOpen}
@@ -68,7 +101,7 @@ export function Header({
             Carrito 🛒
             <span className="cart-count">{count}</span>
           </button>
-        </nav>
+        </div>
       </div>
       <aside
         className={`drawer ${cartOpen ? 'open' : ''}`}
@@ -148,14 +181,21 @@ export function Header({
             <span>Total</span>
             <span>{money(total)}</span>
           </div>
+          {cartMessage && (
+            <p className="drawer-error" role="alert">
+              {cartMessage}
+            </p>
+          )}
           <button
             className="checkout-btn"
-            disabled={!items.length}
+            disabled={!items.length || sending}
             onClick={confirm}
           >
-            {user
-              ? 'Confirmar pedido'
-              : 'Iniciar sesión para continuar'}
+            {!user
+              ? 'Iniciar sesión para continuar'
+              : sending
+                ? 'Enviando pedido…'
+                : 'Confirmar pedido'}
           </button>
         </div>
       </aside>

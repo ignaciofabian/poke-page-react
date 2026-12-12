@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router'
 import { ProductCard } from './ProductCard'
 import { useEffect, useState } from 'react'
-import { API_URL } from '../config'
+import { getCards } from '../services/userService'
 
 const categories = [
   { type: 'todos', name: '⭐ Todas' },
@@ -29,11 +29,16 @@ export function Catalog({ featured = false, addItem }) {
     'raichu'
   ]
   const [cards, setCards] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
+  // cartas desde el backend (GET /api/v1/cards, publico, sin token)
+  // el filtro por tipo y la busqueda se hacen aqui en el front
   useEffect(() => {
-    fetch(`${API_URL}/api/v1/cards`)
-      .then((response) => response.json())
+    getCards()
       .then((data) => setCards(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
   }, [])
 
   // revisar el nombre y la categoria antes de mostrar la carta
@@ -59,12 +64,14 @@ export function Catalog({ featured = false, addItem }) {
     event.preventDefault()
   }
 
-  let title = 'Catálogo de cartas'
-  let gridClass = 'grilla-productos pagina-cartas'
-  if (featured && !hasFilters) {
-    title = 'Cartas destacadas'
-    gridClass = 'grilla-productos'
-  }
+  // destacadas: carrusel horizontal (grilla-productos).
+  // catalogo completo: grilla responsiva de Bootstrap, de 1 a 4 columnas segun el ancho
+  const carousel = featured && !hasFilters
+  const title = carousel ? 'Cartas destacadas' : 'Catálogo de cartas'
+
+  let statusText = `${visible.length} cartas encontradas`
+  if (loading) statusText = 'Cargando cartas…'
+  if (error) statusText = error
 
   return (
     <>
@@ -95,17 +102,27 @@ export function Catalog({ featured = false, addItem }) {
             <button type="submit">Buscar</button>
           </form>
           <h2>{title}</h2>
-          <p role="status">{visible.length} cartas encontradas</p>
-          <div className={gridClass}>
-            {visible.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                addItem={addItem}
-              />
-            ))}
-          </div>
-          {visible.length === 0 && (
+          <p role="status">{statusText}</p>
+          {carousel ? (
+            <div className="grilla-productos">
+              {visible.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  addItem={addItem}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4 pagina-cartas-bs">
+              {visible.map((product) => (
+                <div className="col" key={product.id}>
+                  <ProductCard product={product} addItem={addItem} />
+                </div>
+              ))}
+            </div>
+          )}
+          {!loading && !error && visible.length === 0 && (
             <p>No encontramos cartas. Busca otro nombre o categoría.</p>
           )}
         </section>

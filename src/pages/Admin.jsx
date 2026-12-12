@@ -2,26 +2,31 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { money } from '../utils/money'
 import * as userService from '../services/userService'
+import { Campo } from '../components/Campo'
+import { TIPOS_CARTA, sinErrores, validarFormularioCarta } from '../utils/validaciones'
 import '../assets/CSS/mi-cuenta.css'
 import '../assets/CSS/admin.css'
-
-const types = ['fuego', 'agua', 'planta', 'electrico', 'psiquico', 'normal', 'lucha']
 
 export function Admin({ user }) {
   const [products, setProducts] = useState([])
   const [users, setUsers] = useState([])
+  const [orders, setOrders] = useState([])
   // datos del formulario de cartas
   const [editingId, setEditingId] = useState(null)
   const [name, setName] = useState('')
   const [type, setType] = useState('fuego')
   const [price, setPrice] = useState('')
   const [image, setImage] = useState('')
+  const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
 
+  // el rol viene del backend al iniciar sesion. esta revision solo decide que
+  // mostrar: el backend vuelve a revisar el token y el rol en cada ruta /admin
   const isAdmin = user !== null && user.rol === 'admin'
+  // token del admin que se manda en la cabecera Authorization de cada peticion
   const token = user?.token
 
-  // llama al backend con el token del admin y muestra el error si falla
+  // llama al backend y muestra el error si falla
   async function run(action) {
     try {
       await action()
@@ -31,18 +36,20 @@ export function Admin({ user }) {
   }
 
   function loadCards() {
-    return run(async () => setProducts(await userService.request('/cards')))
+    return run(async () => setProducts(await userService.getCards()))
   }
 
   function loadUsers() {
     return run(async () => setUsers(await userService.getUsers(token)))
   }
 
+  // al abrir el panel se cargan cartas (publico), usuarios y pedidos (con token)
   useEffect(() => {
     if (!isAdmin) return
     const showError = (error) => setMessage(error.message)
-    userService.request('/cards').then(setProducts).catch(showError)
+    userService.getCards().then(setProducts).catch(showError)
     userService.getUsers(token).then(setUsers).catch(showError)
+    userService.getAllOrders(token).then(setOrders).catch(showError)
   }, [isAdmin, token])
 
   if (!isAdmin) {
@@ -55,16 +62,30 @@ export function Admin({ user }) {
     setType('fuego')
     setPrice('')
     setImage('')
+    setErrors({})
+  }
+
+  // vuelve a validar un campo mientras se escribe si ya tenia error
+  function cambiar(setter, campo) {
+    return (event) => {
+      setter(event.target.value)
+      if (errors[campo]) {
+        const values = { name, type, price, image, [campo]: event.target.value }
+        setErrors(validarFormularioCarta(values))
+      }
+    }
   }
 
   async function submit(event) {
     event.preventDefault()
-    const priceNumber = Number(price)
-    if (name.trim() === '' || priceNumber <= 0) {
-      setMessage('Escribe un nombre y un precio mayor a 0.')
+    const nuevosErrores = validarFormularioCarta({ name, type, price, image })
+    setErrors(nuevosErrores)
+    if (!sinErrores(nuevosErrores)) {
+      setMessage('Revisa los campos marcados.')
       return
     }
-    const card = { name: name.trim(), type, price: priceNumber, image: image.trim() }
+    const card = { name: name.trim(), type, price: Number(price), image: image.trim() }
+    // editar: PUT /admin/cards/:id, agregar: POST /admin/cards (ambas con token)
     await run(async () => {
       await userService.request(editingId ? `/admin/cards/${editingId}` : '/admin/cards', {
         token,
@@ -81,8 +102,9 @@ export function Admin({ user }) {
     setEditingId(product.id)
     setName(product.name)
     setType(product.type)
-    setPrice(product.price)
+    setPrice(String(product.price))
     setImage(product.image)
+    setErrors({})
     setMessage('')
   }
 
@@ -127,98 +149,106 @@ export function Admin({ user }) {
       <section className="bienvenida">
         <h2>Panel de administración</h2>
         <p>
-          {products.length} cartas · {users.length} usuarios
+          {products.length} cartas · {users.length} usuarios · {orders.length} pedidos
         </p>
       </section>
 
-      <div className="cuenta-grid">
-        <section className="cuenta-card">
-          <h2>{editingId ? '✏️ Editar carta' : '➕ Agregar carta'}</h2>
-          <form onSubmit={submit}>
-            <div className="form-group">
-              <label htmlFor="admin-nombre">Nombre</label>
-              <input
+      <div className="row g-4">
+        <div className="col-12 col-lg-6">
+          <section className="cuenta-card h-100">
+            <h2>{editingId ? '✏️ Editar carta' : '➕ Agregar carta'}</h2>
+            <form onSubmit={submit} noValidate>
+              <Campo
                 id="admin-nombre"
+                label="Nombre"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={cambiar(setName, 'name')}
+                error={errors.name}
+                hint="Máximo 40 caracteres."
                 required
                 maxLength={40}
               />
-            </div>
-            <div className="form-group">
-              <label htmlFor="admin-tipo">Tipo</label>
-              <select
+              <Campo
+                as="select"
                 id="admin-tipo"
+                label="Tipo"
                 value={type}
-                onChange={(event) => setType(event.target.value)}
+                onChange={cambiar(setType, 'type')}
+                error={errors.type}
               >
-                {types.map((item) => (
+                {TIPOS_CARTA.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div className="form-group">
-              <label htmlFor="admin-precio">Precio (CLP)</label>
-              <input
+              </Campo>
+              <Campo
                 id="admin-precio"
+                label="Precio (CLP)"
                 type="number"
                 min="1"
+                step="1"
+                inputMode="numeric"
                 value={price}
-                onChange={(event) => setPrice(event.target.value)}
+                onChange={cambiar(setPrice, 'price')}
+                error={errors.price}
+                hint="Número entero, sin puntos. Ejemplo: 15000."
                 required
               />
-            </div>
-            <div className="form-group">
-              <label htmlFor="admin-imagen">URL de imagen (opcional)</label>
-              <input
+              <Campo
                 id="admin-imagen"
+                label="URL de imagen (opcional)"
+                type="url"
                 value={image}
-                onChange={(event) => setImage(event.target.value)}
+                onChange={cambiar(setImage, 'image')}
+                error={errors.image}
+                hint="Si la dejas vacía se usa una imagen por defecto."
+                placeholder="https://images.pokemontcg.io/base1/58.png"
               />
-            </div>
-            <button className="btn-actualizar" type="submit">
-              {editingId ? 'Guardar cambios' : 'Agregar carta'}
-            </button>
-            {editingId && (
-              <button className="admin-btn" type="button" onClick={clearForm}>
-                Cancelar
+              <button className="btn-actualizar" type="submit">
+                {editingId ? 'Guardar cambios' : 'Agregar carta'}
               </button>
-            )}
-            <p role="status">{message}</p>
-          </form>
-        </section>
+              {editingId && (
+                <button className="admin-btn" type="button" onClick={clearForm}>
+                  Cancelar
+                </button>
+              )}
+              <p role="status">{message}</p>
+            </form>
+          </section>
+        </div>
 
-        <section className="cuenta-card">
-          <h2>👥 Usuarios</h2>
-          {users.length === 0 && <p>Todavía no hay usuarios registrados.</p>}
-          <ul className="admin-lista">
-            {users.map((item) => (
-              <li key={item.email}>
-                <div>
-                  <strong>{item.name}</strong>
-                  <p>
-                    {item.email} · {item.blocked ? 'Bloqueado' : 'Activo'}
-                  </p>
-                </div>
-                {item.email !== user.email && (
+        <div className="col-12 col-lg-6">
+          <section className="cuenta-card h-100">
+            <h2>👥 Usuarios</h2>
+            {users.length === 0 && <p>Todavía no hay usuarios registrados.</p>}
+            <ul className="admin-lista">
+              {users.map((item) => (
+                <li key={item.email}>
                   <div>
-                    <button className="admin-btn" onClick={() => toggleUser(item)}>
-                      {item.blocked ? 'Desbloquear' : 'Bloquear'}
-                    </button>
-                    <button
-                      className="admin-btn admin-btn-rojo"
-                      onClick={() => removeUser(item.email)}
-                    >
-                      Eliminar
-                    </button>
+                    <strong>{item.name}</strong>
+                    <p>
+                      {item.email} · {item.blocked ? 'Bloqueado' : 'Activo'}
+                    </p>
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+                  {item.email !== user.email && (
+                    <div>
+                      <button className="admin-btn" onClick={() => toggleUser(item)}>
+                        {item.blocked ? 'Desbloquear' : 'Bloquear'}
+                      </button>
+                      <button
+                        className="admin-btn admin-btn-rojo"
+                        onClick={() => removeUser(item.email)}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
 
       <section className="cuenta-card admin-cartas">
@@ -251,6 +281,27 @@ export function Admin({ user }) {
             Restaurar cartas originales
           </button>
         </div>
+      </section>
+
+      <section className="cuenta-card admin-cartas">
+        <h2>📦 Pedidos</h2>
+        {orders.length === 0 && <p>Todavía no hay pedidos.</p>}
+        <ul className="admin-lista">
+          {orders.map((order) => (
+            <li key={order._id}>
+              <div>
+                <strong>
+                  #{order._id.slice(-6).toUpperCase()} · {order.email}
+                </strong>
+                <p>
+                  {new Date(order.createdAt).toLocaleString('es-CL')} ·{' '}
+                  {order.items.reduce((sum, item) => sum + item.quantity, 0)} cartas
+                </p>
+              </div>
+              <strong>{money(order.total)}</strong>
+            </li>
+          ))}
+        </ul>
       </section>
     </main>
   )
