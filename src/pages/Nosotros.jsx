@@ -1,5 +1,9 @@
 import '../assets/CSS/nosotros.css'
 import { Link } from 'react-router'
+
+// video oficial "Getting Started with the Pokémon TCG" (The Official Pokémon YouTube channel)
+const VIDEO_ID = 'eKC5PlYoboE'
+
 export function Nosotros() {
   return (
     <>
@@ -58,6 +62,24 @@ export function Nosotros() {
                 paso de tu colección.
               </p>
             </article>
+          </div>
+        </section>
+
+        <section className="nosotros-seccion" aria-labelledby="video-titulo">
+          <h2 id="video-titulo">Aprende a jugar</h2>
+          <p>
+            ¿Recién empiezas? Este video oficial explica lo básico del juego de
+            cartas Pokémon.
+          </p>
+          <div className="nosotros-video">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}`}
+              title="Video: cómo empezar a jugar el juego de cartas Pokémon"
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
           </div>
         </section>
 

@@ -1,19 +1,46 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { money } from '../utils/money'
+import { getMyOrders } from '../services/userService'
+import { Campo } from '../components/Campo'
+import { validarNombre } from '../utils/validaciones'
 import '../assets/CSS/mi-cuenta.css'
 
-export function MiCuenta({ user, updateUser, logout, orders }) {
+export function MiCuenta({ user, updateUser, logout }) {
   const [name, setName] = useState(user ? user.name : '')
+  const [nameError, setNameError] = useState('')
   const [message, setMessage] = useState('')
+  // pedidos guardados en el backend (GET /orders/mine con el token)
+  const [orders, setOrders] = useState([])
+  const [loadingOrders, setLoadingOrders] = useState(true)
+  const [ordersError, setOrdersError] = useState('')
+  const token = user?.token
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    getMyOrders(token)
+      .then((data) => active && setOrders(data))
+      .catch((error) => active && setOrdersError(error.message))
+      .finally(() => active && setLoadingOrders(false))
+    // si el componente se desmonta antes de la respuesta, no se actualiza el estado
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  // sin sesion se manda al login. esto es solo para la interfaz: quien
+  // protege los datos es el backend, que revisa el token en cada peticion
   if (!user) {
     return <Navigate to="/login" replace />
   }
 
   async function update(event) {
     event.preventDefault()
-    if (name.trim() === '') {
-      setMessage('Escribe un nombre.')
+    const error = validarNombre(name)
+    setNameError(error)
+    if (error) {
+      setMessage('')
       return
     }
     try {
@@ -24,8 +51,6 @@ export function MiCuenta({ user, updateUser, logout, orders }) {
     }
   }
 
-  const ownOrders = orders.filter((order) => order.email === user.email)
-
   return (
     <main className="cuenta-contenedor">
       <section className="bienvenida">
@@ -35,21 +60,28 @@ export function MiCuenta({ user, updateUser, logout, orders }) {
       <div className="cuenta-grid">
         <section className="cuenta-card">
           <h2>👤 Mis datos</h2>
-          <form onSubmit={update}>
-            <div className="form-group">
-              <label htmlFor="nombre">Nombre</label>
-              <input
-                id="nombre"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={60}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="email">Correo electrónico</label>
-              <input id="email" type="email" value={user.email} readOnly />
-            </div>
+          <form onSubmit={update} noValidate>
+            <Campo
+              id="nombre"
+              label="Nombre"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value)
+                if (nameError) setNameError(validarNombre(event.target.value))
+              }}
+              error={nameError}
+              required
+              maxLength={60}
+              autoComplete="name"
+            />
+            <Campo
+              id="email"
+              label="Correo electrónico"
+              type="email"
+              value={user.email}
+              readOnly
+              hint="El correo no se puede cambiar."
+            />
             <button className="btn-actualizar" type="submit">
               Actualizar datos
             </button>
@@ -59,21 +91,23 @@ export function MiCuenta({ user, updateUser, logout, orders }) {
         <section className="cuenta-card">
           <h2>📦 Mis pedidos</h2>
           <div className="lista-pedidos">
-            {ownOrders.map((order) => (
-              <article key={order.id}>
-                <h3>Pedido #{order.id}</h3>
-                <p>{new Date(order.date).toLocaleString('es-CL')}</p>
+            {loadingOrders && <p>Cargando pedidos…</p>}
+            {ordersError && <p role="alert">{ordersError}</p>}
+            {orders.map((order) => (
+              <article key={order._id}>
+                <h3>Pedido #{order._id.slice(-6).toUpperCase()}</h3>
+                <p>{new Date(order.createdAt).toLocaleString('es-CL')}</p>
                 <ul>
                   {order.items.map((item) => (
-                    <li key={item.id}>
-                      {item.product.name} × {item.quantity}
+                    <li key={item.cardId}>
+                      {item.name} × {item.quantity} · {money(item.price * item.quantity)}
                     </li>
                   ))}
                 </ul>
                 <p>Total: {money(order.total)}</p>
               </article>
             ))}
-            {ownOrders.length === 0 && (
+            {!loadingOrders && !ordersError && orders.length === 0 && (
               <div className="sin-pedidos">
                 <p>Todavía no tienes pedidos.</p>
               </div>

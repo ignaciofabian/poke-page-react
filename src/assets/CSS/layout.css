@@ -912,3 +912,31 @@ footer::before {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== Validación de formularios (componente Campo) ===== */
+
+.campo-invalido,
+.campo-invalido:focus {
+  border-color: var(--rojo-oscuro) !important;
+}
+
+.form-ayuda {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+/* Error al confirmar el pedido */
+.drawer-error {
+  margin-bottom: 10px;
+  color: var(--rojo-oscuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Error del newsletter sobre el fondo oscuro del footer */
+.newsletter-form .form-error {
+  flex-basis: 100%;
+  color: #fca5a5;
+}

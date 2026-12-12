@@ -1,18 +1,28 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { authenticateUser, registerUser } from '../services/userService'
+import { Campo } from '../components/Campo'
+import { sinErrores, validarFormularioCuenta } from '../utils/validaciones'
 import '../assets/CSS/login.css'
 
-export function Login({ mode = 'login', user, login }) {
-  const navigate = useNavigate()
+export function Login({ mode = 'login', user, login, notice = '' }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmacion, setConfirmacion] = useState('')
   const [name, setName] = useState('')
   const [remember, setRemember] = useState(false)
-  const [message, setMessage] = useState('')
+  // mensaje general (por ejemplo "tu sesion expiro", que llega desde App.jsx)
+  const [message, setMessage] = useState(notice)
+  // errores de cada campo; se muestran despues del primer intento de envio
+  const [errors, setErrors] = useState({})
+  const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false)
 
+  // con sesion iniciada se redirige segun el rol que mando el backend:
+  // el admin a su panel y el resto a "Mi cuenta". tambien es lo que ocurre
+  // justo despues de iniciar sesion, cuando login() guarda el usuario
   if (user) {
-    return <Navigate to="/mi-cuenta" replace />
+    return <Navigate to={user.rol === 'admin' ? '/admin' : '/mi-cuenta'} replace />
   }
 
   let title = 'Inicia sesión para continuar'
@@ -26,30 +36,62 @@ export function Login({ mode = 'login', user, login }) {
     buttonText = 'RECUPERAR CONTRASEÑA'
   }
 
+  function validar(values) {
+    return validarFormularioCuenta({
+      modo: mode,
+      nombre: name,
+      email,
+      password,
+      confirmacion,
+      ...values
+    })
+  }
+
+  // al escribir, si ya se intento enviar, se vuelve a validar ese campo
+  function cambiar(setter, campo) {
+    return (event) => {
+      setter(event.target.value)
+      if (submitted) setErrors(validar({ [campo]: event.target.value }))
+    }
+  }
+
   async function submit(event) {
     // evitar que el formulario recargue la pagina
     event.preventDefault()
+    setSubmitted(true)
+    const nuevosErrores = validar({})
+    setErrors(nuevosErrores)
+    // no se envia nada al backend si algun campo es invalido
+    if (!sinErrores(nuevosErrores)) {
+      setMessage('Revisa los campos marcados.')
+      return
+    }
     if (mode === 'recover') {
       setMessage(
         'La recuperación de contraseña no está disponible en este momento. Contáctanos para solicitar ayuda.'
       )
       return
     }
-    if (mode === 'register' && name.trim() === '') {
-      setMessage('Escribe un nombre.')
-      return
-    }
+    // flujo de autenticacion:
+    // 1. se envian las credenciales al backend (POST /auth/registro o /auth/iniciar-sesion)
+    // 2. el backend responde { email, nombre, rol, token }
+    // 3. login() de App.jsx guarda esa sesion (con el token) en el navegador
+    // 4. al haber usuario, este componente redirige segun el rol (ver arriba)
+    setSending(true)
+    setMessage('')
     try {
       const account =
         mode === 'register'
           ? await registerUser(email, password, name.trim())
           : await authenticateUser(email, password)
       login(account, remember)
-      navigate(account.rol === 'admin' ? '/admin' : '/mi-cuenta')
     } catch (error) {
+      // 401 = correo o contraseña incorrectos (o cuenta bloqueada)
+      // otros errores (400, 409, sin conexion) muestran el mensaje del backend
       setMessage(
         error.status === 401 ? 'El correo o la contraseña son incorrectos.' : error.message
       )
+      setSending(false)
     }
   }
 
@@ -65,44 +107,59 @@ export function Login({ mode = 'login', user, login }) {
           <h1>PokeStore</h1>
           <p>{title}</p>
         </div>
-        <form onSubmit={submit}>
+        {/* noValidate: la validacion la hace JS para mostrar mensajes propios bajo cada campo */}
+        <form onSubmit={submit} noValidate>
           {mode === 'register' && (
-            <div className="form-group">
-              <label htmlFor="name">Nombre</label>
-              <input
-                id="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={60}
-              />
-            </div>
-          )}
-          <div className="form-group">
-            <label htmlFor="input-email">Correo electrónico</label>
-            <input
-              id="input-email"
-              type="email"
-              placeholder="correo@ejemplo.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+            <Campo
+              id="name"
+              label="Nombre"
+              value={name}
+              onChange={cambiar(setName, 'nombre')}
+              error={errors.nombre}
               required
-              autoComplete="email"
+              maxLength={60}
+              autoComplete="name"
+              placeholder="Ash Ketchum"
             />
-          </div>
+          )}
+          <Campo
+            id="input-email"
+            label="Correo electrónico"
+            type="email"
+            placeholder="correo@ejemplo.com"
+            value={email}
+            onChange={cambiar(setEmail, 'email')}
+            error={errors.email}
+            required
+            maxLength={254}
+            autoComplete="email"
+          />
           {mode !== 'recover' && (
             <>
-              <div className="form-group">
-                <label htmlFor="input-password">Contraseña</label>
-                <input
-                  id="input-password"
+              <Campo
+                id="input-password"
+                label="Contraseña"
+                type="password"
+                value={password}
+                onChange={cambiar(setPassword, 'password')}
+                error={errors.password}
+                hint={mode === 'register' ? 'Mínimo 6 caracteres.' : undefined}
+                required
+                minLength={mode === 'register' ? 6 : undefined}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              />
+              {mode === 'register' && (
+                <Campo
+                  id="input-confirmacion"
+                  label="Repite la contraseña"
                   type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  value={confirmacion}
+                  onChange={cambiar(setConfirmacion, 'confirmacion')}
+                  error={errors.confirmacion}
                   required
-                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  autoComplete="new-password"
                 />
-              </div>
+              )}
               <div className="login-options">
                 <label className="remember">
                   <input
@@ -119,7 +176,9 @@ export function Login({ mode = 'login', user, login }) {
             </>
           )}
           <p role="status">{message}</p>
-          <button type="submit">{buttonText}</button>
+          <button type="submit" disabled={sending}>
+            {sending ? 'ENVIANDO…' : buttonText}
+          </button>
         </form>
         <div className="register">
           {mode === 'login' && (

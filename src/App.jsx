@@ -9,9 +9,20 @@ import { Login } from './pages/Login'
 import { MiCuenta } from './pages/MiCuenta'
 import { Productos } from './pages/Productos'
 import { Admin } from './pages/Admin'
-import { updateProfile } from './services/userService'
-import { API_URL } from './config'
+import {
+  createOrder,
+  getCards,
+  renewSession,
+  setUnauthorizedHandler,
+  updateProfile
+} from './services/userService'
+import { isTokenExpired, msUntilRenewal } from './utils/token'
 
+// clave donde se guarda la sesion { email, name, rol, token }
+export const SESSION_KEY = 'pokestore-user'
+export const SESSION_EXPIRED_MESSAGE = 'Tu sesión expiró. Inicia sesión nuevamente.'
+
+// lee un valor json guardado; si no existe o esta dañado devuelve initialValue
 function readSavedData(storage, key, initialValue) {
   try {
     const saved = storage.getItem(key)
@@ -24,6 +35,33 @@ function readSavedData(storage, key, initialValue) {
   return initialValue
 }
 
+function clearStoredSession() {
+  localStorage.removeItem(SESSION_KEY)
+  sessionStorage.removeItem(SESSION_KEY)
+}
+
+// sesion guardada al recargar la pagina: localStorage ("Recordarme") o
+// sessionStorage (se borra al cerrar la pestaña). si no tiene token o el token
+// ya vencio, se descarta para no mostrar una sesion que el backend va a rechazar
+function readStoredSession() {
+  const saved =
+    readSavedData(localStorage, SESSION_KEY, null) ||
+    readSavedData(sessionStorage, SESSION_KEY, null)
+  if (!saved || !saved.token || isTokenExpired(saved.token)) {
+    clearStoredSession()
+    return null
+  }
+  return saved
+}
+
+// guarda la sesion en un solo almacenamiento. si no se indica "remember", se
+// usa el mismo donde ya estaba (al renovar el token o cambiar el nombre)
+function saveSession(account, remember = localStorage.getItem(SESSION_KEY) !== null) {
+  clearStoredSession()
+  const storage = remember ? localStorage : sessionStorage
+  storage.setItem(SESSION_KEY, JSON.stringify(account))
+}
+
 export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -32,24 +70,19 @@ export default function App() {
   const [cart, setCart] = useState(() =>
     readSavedData(localStorage, 'pokestore-cart', [])
   )
-  const [orders, setOrders] = useState(() =>
-    readSavedData(localStorage, 'pokestore-orders', [])
-  )
-  const [user, setUser] = useState(() => {
-    const savedUser =
-      readSavedData(localStorage, 'pokestore-user', null) ||
-      readSavedData(sessionStorage, 'pokestore-user', null)
-    // las sesiones antiguas (sin token del backend) ya no sirven
-    return savedUser && savedUser.token ? savedUser : null
-  })
+  const [user, setUser] = useState(readStoredSession)
+  // aviso que muestra el login cuando la sesion se cerro sola (token vencido)
+  const [authNotice, setAuthNotice] = useState('')
   const [cartOpen, setCartOpen] = useState(false)
   // cartas del backend para armar el carrito
   const [cards, setCards] = useState([])
+  const token = user?.token
 
+  // GET /api/v1/cards es publico, no necesita token
   useEffect(() => {
-    fetch(`${API_URL}/api/v1/cards`)
-      .then((response) => response.json())
+    getCards()
       .then((data) => setCards(data))
+      .catch(() => setCards([]))
   }, [])
 
   // guardar el carrito para no perderlo al recargar
@@ -57,9 +90,35 @@ export default function App() {
     localStorage.setItem('pokestore-cart', JSON.stringify(cart))
   }, [cart])
 
+  // si el backend rechaza el token (401: vencio o la cuenta fue bloqueada),
+  // userService llama a esta funcion: se cierra la sesion y se vuelve al login
   useEffect(() => {
-    localStorage.setItem('pokestore-orders', JSON.stringify(orders))
-  }, [orders])
+    setUnauthorizedHandler(() => {
+      clearStoredSession()
+      setAuthNotice(SESSION_EXPIRED_MESSAGE)
+      setUser(null)
+      setCartOpen(false)
+      navigate('/login')
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [navigate])
+
+  // renovacion del token: 5 minutos antes de que venza se pide uno nuevo a
+  // POST /auth/renovar. asi la sesion sigue activa mientras se use la pagina.
+  // si la renovacion responde 401, el manejador de arriba cierra la sesion.
+  useEffect(() => {
+    if (!token) return
+    const timer = setTimeout(async () => {
+      try {
+        const renewed = await renewSession(token)
+        saveSession(renewed)
+        setUser(renewed)
+      } catch {
+        // sin conexion: el token sigue sirviendo hasta que venza
+      }
+    }, msUntilRenewal(token))
+    return () => clearTimeout(timer)
+  }, [token])
 
   function addItem(id, quantity = 1) {
     const existingItem = cart.find((item) => item.id === id)
@@ -92,33 +151,26 @@ export default function App() {
   }
 
   // account viene del backend: { email, name, rol, token }
+  // (Login.jsx lo obtiene con authenticateUser o registerUser)
   function login(account, remember) {
-    localStorage.removeItem('pokestore-user')
-    sessionStorage.removeItem('pokestore-user')
-    if (remember) {
-      localStorage.setItem('pokestore-user', JSON.stringify(account))
-    } else {
-      sessionStorage.setItem('pokestore-user', JSON.stringify(account))
-    }
+    saveSession(account, remember)
+    setAuthNotice('')
     setUser(account)
   }
 
+  // cerrar sesion borra el token del navegador
   function logout() {
-    localStorage.removeItem('pokestore-user')
-    sessionStorage.removeItem('pokestore-user')
+    clearStoredSession()
     setUser(null)
     setCartOpen(false)
     navigate('/login')
   }
 
+  // PATCH /auth/perfil con el token del usuario
   async function updateUser(name) {
     const savedName = await updateProfile(user.token, name.trim())
     const account = { ...user, name: savedName }
-    if (localStorage.getItem('pokestore-user')) {
-      localStorage.setItem('pokestore-user', JSON.stringify(account))
-    } else {
-      sessionStorage.setItem('pokestore-user', JSON.stringify(account))
-    }
+    saveSession(account)
     setUser(account)
   }
 
@@ -135,19 +187,16 @@ export default function App() {
     }
   }
 
-  function checkout() {
+  // POST /orders: el backend guarda el pedido y calcula el total con sus precios.
+  // el carrito solo se vacia si el pedido se guardo bien; si falla, el error
+  // llega al Header, que lo muestra en el carrito
+  async function checkout() {
     if (!user || items.length === 0) {
-      return
+      return null
     }
-    const order = {
-      id: String(Date.now()),
-      email: user.email,
-      date: new Date().toISOString(),
-      items: items,
-      total: total
-    }
-    setOrders([...orders, order])
+    const order = await createOrder(user.token, items)
     setCart([])
+    return order
   }
 
   const isLoginPage =
@@ -177,7 +226,7 @@ export default function App() {
         <Route path="/nosotros" element={<Nosotros />} />
         <Route
           path="/login"
-          element={<Login key="login" user={user} login={login} />}
+          element={<Login key="login" user={user} login={login} notice={authNotice} />}
         />
         <Route
           path="/registro"
@@ -194,12 +243,7 @@ export default function App() {
         <Route
           path="/mi-cuenta"
           element={
-            <MiCuenta
-              user={user}
-              updateUser={updateUser}
-              logout={logout}
-              orders={orders}
-            />
+            <MiCuenta user={user} updateUser={updateUser} logout={logout} />
           }
         />
         <Route path="/admin" element={<Admin user={user} />} />

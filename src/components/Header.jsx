@@ -1,4 +1,5 @@
 import '../assets/CSS/layout.css'
+import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { money } from '../utils/money'
 export function Header({
@@ -14,16 +15,30 @@ export function Header({
   checkout
 }) {
   const navigate = useNavigate()
-  function confirm() {
+  const [sending, setSending] = useState(false)
+  const [cartMessage, setCartMessage] = useState('')
+
+  // confirmar el pedido: sin sesion se manda al login; con sesion se envia
+  // POST /orders y, si sale bien, se muestra en "Mi cuenta"
+  async function confirm() {
     if (!user) {
       setCartOpen(false)
       navigate('/login')
       return
     }
-    checkout()
-    setCartOpen(false)
-    navigate('/mi-cuenta')
+    setSending(true)
+    setCartMessage('')
+    try {
+      await checkout()
+      setCartOpen(false)
+      navigate('/mi-cuenta')
+    } catch (error) {
+      setCartMessage(error.message)
+    } finally {
+      setSending(false)
+    }
   }
+
   return (
     <header className="catalogo-header">
       <div className="header-contenedor">
@@ -148,14 +163,21 @@ export function Header({
             <span>Total</span>
             <span>{money(total)}</span>
           </div>
+          {cartMessage && (
+            <p className="drawer-error" role="alert">
+              {cartMessage}
+            </p>
+          )}
           <button
             className="checkout-btn"
-            disabled={!items.length}
+            disabled={!items.length || sending}
             onClick={confirm}
           >
-            {user
-              ? 'Confirmar pedido'
-              : 'Iniciar sesión para continuar'}
+            {!user
+              ? 'Iniciar sesión para continuar'
+              : sending
+                ? 'Enviando pedido…'
+                : 'Confirmar pedido'}
           </button>
         </div>
       </aside>
